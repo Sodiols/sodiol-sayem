@@ -15,9 +15,9 @@ export function ProjectImage({ project, critical = false, onReady, presentation 
   return <Image src={project.mockup ?? project.image} alt={project.alt} fill draggable={false}
     className={styles.projectImage} style={{ objectFit: presentation !== "gallery" ? "contain" : project.fit, objectPosition: project.position }}
     sizes={presentation === "case" ? "(max-width: 767px) 90vw, 91vw" : "(max-width: 767px) 92vw, 58vw"}
-    fetchPriority={critical ? "high" : undefined} loading={critical ? "eager" : "lazy"} unoptimized={fallback}
+    fetchPriority={critical ? "high" : undefined} loading={critical ? "eager" : "lazy"} unoptimized={presentation === "gallery" || fallback}
     onLoad={onReady} onError={() => {
-      if (!fallback) setFallback(true);
+      if (!fallback && presentation !== "gallery") setFallback(true);
       else { setUnavailable(true); onReady?.(); }
     }} />;
 }

@@ -1,5 +1,4 @@
 import { Hero } from "@/components/home/Hero";
-import { TrustSections } from "@/components/home/TrustSections";
 import { ProjectShowcase } from "@/components/home/ProjectShowcase";
 import { Toolboard } from "@/components/home/Toolboard";
 import { AboutSection } from "@/components/home/AboutSection";
@@ -29,7 +28,6 @@ export default function Home() {
     ]}} />
     <main id="main">
       <Hero />
-      <TrustSections />
       <ProjectShowcase />
       <AboutSection />
       <Toolboard />

@@ -1,168 +1,220 @@
-// The work gallery: project screens on a curved ribbon that flexes with scroll speed.
-// Active mockups retain their artwork colours; neighbouring screens sit in the room’s inks.
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { scrollToY } from "@/lib/scroll";
 
-const vertex = /* glsl */ `
-uniform float uCurve, uVelocity, uHover, uTime;
-uniform vec2 uMouse;
-varying vec2 vUv;
-varying float vDepth;
-void main(){
-  vUv = uv;
-  vec4 world = modelMatrix*vec4(position, 1.0);
-  world.z -= world.x*world.x*uCurve;
-  world.y += sin(uv.x*3.14159)*uVelocity*0.35;          // the sheet sags when it moves fast
-  world.z += sin(uv.y*3.14159)*abs(uVelocity)*0.6;
-  float d = distance(uv, uMouse);
-  world.z += sin(d*22.0 - uTime*5.0)*0.035*uHover*smoothstep(0.55, 0.0, d);
-  vDepth = world.z;
-  gl_Position = projectionMatrix*viewMatrix*world;
-}`;
+gsap.registerPlugin(ScrollTrigger);
 
-const fragment = /* glsl */ `
-uniform sampler2D uTex;
-uniform vec3 uDark, uLight;
-uniform float uActive, uHover, uVelocity, uAspect, uLoaded, uTime;
-uniform vec2 uMouse;
-varying vec2 vUv;
-varying float vDepth;
-void main(){
-  float shift = uVelocity*0.025;
-  vec3 tex = vec3(texture2D(uTex, vUv + vec2(shift, 0.0)).r, texture2D(uTex, vUv).g, texture2D(uTex, vUv - vec2(shift, 0.0)).b);
-  float l = dot(tex, vec3(0.299, 0.587, 0.114));
-  vec3 duo = mix(uDark, uLight, smoothstep(0.04, 1.0, l));
-  vec2 a = vec2(uAspect, 1.0);
-  float d = distance(vUv*a, uMouse*a);
-  float radius = uHover*0.9*uAspect;
-  float reveal = smoothstep(radius, radius - 0.18, d);
-  vec3 color = mix(duo, tex, max(reveal, uActive));
-  float edge = smoothstep(0.0, 0.06, vUv.x)*smoothstep(1.0, 0.94, vUv.x)*smoothstep(0.0, 0.06, vUv.y)*smoothstep(1.0, 0.94, vUv.y);
-  color *= mix(0.62, 1.0, edge);                          // edges settle into the dark
-  color *= mix(0.32, 1.0, uActive) * mix(1.0, 0.7, clamp(-vDepth*0.25, 0.0, 1.0));
-  gl_FragColor = vec4(mix(uDark*0.6, color, uLoaded), 1.0);
-}`;
+const clamp = gsap.utils.clamp(0, 1);
+function smooth(t: number) {
+  const x = clamp(t);
+  return x * x * (3 - 2 * x);
+}
 
-type Source = { src: string; width: number; height: number };
-type Options = {
-  host: HTMLElement; track: HTMLElement; sources: Source[];
-  onActive: (index: number) => void; onHover: (index: number | null) => void; onReady: () => void;
-};
+// The camera looks down on the XZ circle. A small roll offsets the two wings.
+// Keep a little travel on each end so the first and last projects can rest.
+const bookend = .08;
+const stops = (index: number, count: number) => bookend + (1 - 2 * bookend) * index / (count - 1);
 
-export async function mountWorkStage({ host, track, sources, onActive, onHover, onReady }: Options) {
-  const THREE = await import("three");
-  let renderer: InstanceType<typeof THREE.WebGLRenderer>;
-  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { return () => {}; }
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  host.appendChild(renderer.domElement);
+export function mountWorkStage(
+  section: HTMLElement,
+  stage: HTMLElement,
+  onFeature: (index: number) => void,
+) {
+  const screens = Array.from(stage.querySelectorAll<HTMLElement>("[data-screen]"));
+  const camera = stage.querySelector<HTMLElement>("[data-camera]")!;
+  const rail = stage.querySelector<HTMLElement>("[data-project-nav]")!;
+  const floor = stage.querySelector<HTMLElement>("[data-floor]")!;
+  const circle = document.querySelector<HTMLElement>("[data-work-circle]")!;
+  const count = screens.length;
+  // Some software compositors accept CSS perspective but flatten translateZ.
+  // A screen one focal length behind the origin should project at half width.
+  const probe = screens[0];
+  probe.style.transform = "perspective(500px) translateZ(-500px)";
+  const flat = probe.getBoundingClientRect().width > probe.offsetWidth * .75;
+  probe.style.removeProperty("transform");
+  let width = 0, height = 0, radius = 0, distance = 0, focal = 0;
+  let compact = false;
+  let active = -1;
+  let travel = 0;
+  let coverRadius = 0;
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(30, 1, .1, 50);
-  camera.position.z = 10;
-  const style = getComputedStyle(document.documentElement);
-  const color = (name: string, fallback: string) => new THREE.Color(style.getPropertyValue(name).trim() || fallback);
-  const dark = color("--ink", "#18271c").offsetHSL(0, 0, .03), light = color("--ground", "#e5e8ce").lerp(color("--accent", "#789575"), .5).multiplyScalar(.82);
+  function measure() {
+    width = stage.clientWidth;
+    height = stage.clientHeight;
+    compact = width < 768 || width <= height;
+    radius = compact ? width * .64 : Math.min(width * .46, height * .81);
+    distance = section.offsetHeight - height;
+    focal = radius * (compact ? 1.4 : 1.95);
+    const x = circle.offsetLeft + circle.offsetWidth / 2;
+    const y = circle.offsetTop + circle.offsetHeight / 2;
+    stage.style.setProperty("--origin-x", `${x}px`);
+    stage.style.setProperty("--origin-y", `${y}px`);
+    coverRadius = Math.hypot(width - x, y) + 2;
+  }
 
-  const geometry = new THREE.PlaneGeometry(1, 1, 48, 24);
-  const loader = new THREE.TextureLoader();
-  const planes = sources.map(source => {
-    const uniforms = {
-      uTex: { value: new THREE.Texture() }, uDark: { value: dark }, uLight: { value: light },
-      uCurve: { value: 0 }, uVelocity: { value: 0 }, uHover: { value: 0 }, uTime: { value: 0 }, uActive: { value: 0 },
-      uMouse: { value: new THREE.Vector2(.5, .5) }, uAspect: { value: source.width/source.height }, uLoaded: { value: 0 },
-    };
-    const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms }));
-    loader.load(source.src, texture => {
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      uniforms.uTex.value = texture;
-      uniforms.uLoaded.value = 1;
-    });
-    scene.add(mesh);
-    return { mesh, uniforms, aspect: source.width/source.height, hover: 0 };
-  });
-
-  let spacing = 1, centreY = 0, portrait = false;
-  const resize = () => {
-    const { clientWidth: w, clientHeight: h } = host;
-    renderer.setSize(w, h, false);
-    camera.aspect = w/h;
-    camera.updateProjectionMatrix();
-    portrait = w/h < 1;
-    const visH = 2*camera.position.z*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)), visW = visH*camera.aspect;
-    const boxW = visW*(portrait ? .86 : .46), boxH = visH*(portrait ? .85 : .9);
-    spacing = visW*(portrait ? .94 : .62);
-    centreY = 0;
-    for (const plane of planes) {
-      const width = Math.min(boxW, boxH*plane.aspect);
-      plane.mesh.scale.set(width, width/plane.aspect, 1);
+  function draw(trigger: ScrollTrigger) {
+    const y = trigger.scroll() - trigger.end + distance + height;
+    const enter = clamp(1 + y / height);
+    // Reveal the live gallery over the poster, then release it to the sticky stage.
+    stage.toggleAttribute("data-opening", y < 0);
+    if (y < 0) {
+      stage.style.setProperty("--radius", `${coverRadius * smooth(enter / .92)}px`);
+      stage.style.setProperty("--credits", String(smooth((enter - .25) / .42)));
     }
-    const curve = 1.6/(spacing*spacing);
-    planes.forEach(plane => { plane.uniforms.uCurve.value = curve; });
-  };
-  resize();
-  const resizer = new ResizeObserver(resize);
-  resizer.observe(host);
+    const exit = clamp((y - distance) / height);
+    travel = clamp((y / distance - bookend) / (1 - 2 * bookend)) * (count - 1);
+    const step = Math.floor(travel);
+    // Ease into each quarter-turn without catching or snapping the page scroll.
+    const turn = step + smooth((travel - step - .06) / .88);
+    const next = Math.round(turn);
+    if (active !== next) {
+      active = next;
+      onFeature(next);
+    }
 
-  // Pointer → which screen, and where on it.
-  const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2(9, 9);
-  let hovered: number | null = null;
-  const stage = host.parentElement!;
-  const onMove = (event: PointerEvent) => {
-    if (event.target !== renderer.domElement) return onLeave(); // over the text, not the pictures
-    const box = host.getBoundingClientRect();
-    pointer.set((event.clientX - box.left)/box.width*2 - 1, -(event.clientY - box.top)/box.height*2 + 1);
-  };
-  const onLeave = () => pointer.set(9, 9);
-  stage.addEventListener("pointermove", onMove);
-  stage.addEventListener("pointerleave", onLeave);
-
-  let current = 0, active = -1, visible = false, frame = 0;
-  const viewport = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
-  viewport.observe(track);
-  const clock = new THREE.Clock();
-  const tick = () => {
-    frame = requestAnimationFrame(tick);
-    if (!visible) return;
-    const dt = Math.min(clock.getDelta(), .05), time = clock.elapsedTime;
-    const box = track.getBoundingClientRect();
-    const target = Math.min(Math.max(-box.top/Math.max(1, box.height - window.innerHeight), 0), 1)*(sources.length - 1);
-    current += (target - current)*(reduced.matches ? 1 : Math.min(1, dt*7));
-    const velocity = reduced.matches ? 0 : Math.max(-1, Math.min(1, (target - current)*1.6));
-    const nearest = Math.round(current);
-    if (nearest !== active) { active = nearest; onActive(nearest); }
-
-    raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(planes.map(plane => plane.mesh))[0];
-    const next = hit ? planes.findIndex(plane => plane.mesh === hit.object) : null;
-    if (next !== hovered) { hovered = next; onHover(next); }
-
-    planes.forEach((plane, index) => {
-      const offset = index - current;
-      plane.mesh.position.set(offset*spacing, centreY, 0);
-      plane.mesh.rotation.y = portrait ? 0 : -offset*.18;
-      const u = plane.uniforms;
-      u.uActive.value = 1 - Math.min(Math.abs(offset), 1);
-      u.uVelocity.value = velocity;
-      u.uTime.value = time;
-      plane.hover += ((hovered === index ? 1 : 0) - plane.hover)*Math.min(1, dt*(reduced.matches ? 60 : 4));
-      u.uHover.value = plane.hover;
-      if (hit && hovered === index && hit.uv) u.uMouse.value.lerp(hit.uv, reduced.matches ? 1 : .2);
+    const release = smooth(exit / .8);
+    // Pull back between stops to reveal the far side of the cylinder. The
+    // camera eases forward again as the arriving screen takes the light.
+    const crossing = Math.sin(turn * Math.PI) ** 2;
+    const dolly = crossing * (compact ? .33 : .48) + release * .82;
+    rail.style.setProperty("--turn", String(turn));
+    floor.style.setProperty("--orbit-scale", String((1 - .15 * crossing) * smooth(enter) * (1 - release)));
+    floor.style.setProperty("--beam", `${50 - 40 * Math.sin(turn * 2 * Math.PI)}%`);
+    stage.style.setProperty("--light", String(1 - smooth((exit - .38) / .57)));
+    stage.style.setProperty("--head", String(smooth((enter - .6) / .23)));
+    screens.forEach((screen, i) => {
+      const drop = 1 - smooth((enter - .04 - .075 * i) / .6);
+      const angle = (i - turn) * 2 * Math.PI / count + drop * 1.45 - release * .85;
+      const side = Math.sin(angle);
+      const front = Math.cos(angle);
+      const depth = (front + 1) / 2;
+      const x = radius * side;
+      const z = radius * (front - 1 - drop * .8 - dolly);
+      const rise = compact ? Math.min(width * .46, height * .25) : radius * .12;
+      const lift = (front - 1) * rise - side * radius * (compact ? .09 : .075);
+      const top = lift - height * (drop * 1.1 - release * .18 - crossing * front * .09);
+      const lean = i % 2 === 0 ? 1 : -1;
+      const yaw = -side * (compact ? 54 : 72) - front * lean * (compact ? 5 : 11);
+      const roll = side * (compact ? 12 : 8) - front * lean * 3 + drop * 26 + crossing * side * 6;
+      const scale = focal / (focal - z);
+      const position = flat
+        ? `translate(${x * scale}px,${top * scale}px) scale(${scale})`
+        : `perspective(${focal}px) translate3d(${x}px,${top}px,${z}px)`;
+      const facing = flat ? yaw + Math.atan(x / (focal - z)) * 180 / Math.PI : yaw;
+      screen.style.transform = `${position} rotateY(${facing}deg) rotateX(${-5 + drop * 36 + crossing * 12}deg) rotateZ(${roll}deg)`;
+      screen.style.zIndex = String(Math.round(depth * 100));
+      screen.style.opacity = String(smooth((1 - drop) * 2) * (1 - .85 * release));
+      screen.style.setProperty("--shade", String(.66 * (1 - depth ** 1.6)));
+      screen.style.setProperty("--glint", `${Math.max(-1, Math.min(1, .96 - side * 3)) * 100}%`);
     });
-    renderer.render(scene, camera);
-  };
-  tick();
-  onReady();
+  }
 
+  measure();
+  const trigger = ScrollTrigger.create({
+    trigger: section,
+    start: "top bottom",
+    end: "bottom top",
+    onRefresh(self) { measure(); draw(self); },
+    onUpdate: draw,
+  });
+  draw(trigger);
+
+  // A keyboard visitor can reach a gallery link before scrolling the circle open.
+  const showFocus = () => {
+    if (stage.hasAttribute("data-opening")) section.scrollIntoView({ behavior: "instant" });
+  };
+  const showHero = (event: FocusEvent) => {
+    if (event.target instanceof Element && event.target.matches(":focus-visible")) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  };
+  const hero = circle.closest("section")!;
+  hero.addEventListener("focusin", showHero);
+  stage.addEventListener("focusin", showFocus);
+
+  const scrollAt = (index: number) => trigger.end - height - distance + distance * stops(index, count);
+  const select = (index: number) => scrollToY(scrollAt(index));
+  const detach = bindCamera(camera, count, () => travel, scrollAt, select);
+  return {
+    select,
+    destroy() {
+      hero.removeEventListener("focusin", showHero);
+      stage.removeEventListener("focusin", showFocus);
+      stage.removeAttribute("data-opening");
+      detach();
+      trigger.kill();
+    },
+  };
+}
+
+// The same document position drives wheel, keyboard, numbered jumps and drag.
+// Capture only a deliberate horizontal drag, leaving vertical pans to the browser.
+function bindCamera(
+  camera: HTMLElement, count: number, current: () => number,
+  scrollAt: (index: number) => number, select: (index: number) => void,
+) {
+  const panX = gsap.quickTo(camera, "x", { duration: .7, ease: "power3.out" });
+  const panY = gsap.quickTo(camera, "y", { duration: .7, ease: "power3.out" });
+  const bound = gsap.utils.clamp(0, count - 1);
+  let start: { id: number; x: number; y: number; turn: number; span: number } | null = null;
+  let dragging = false;
+  function center() { panX(0); panY(0); }
+  function down(e: PointerEvent) {
+    if (!e.isPrimary || e.button !== 0) return;
+    dragging = false;
+    if ((e.target as Element).closest("video,button:not([tabindex])")) return;
+    start = { id: e.pointerId, x: e.clientX, y: e.clientY, turn: current(), span: Math.min(innerWidth * .62, 650) };
+  }
+  function move(e: PointerEvent) {
+    if (!e.isPrimary) return;
+    if (!start) {
+      if (e.pointerType === "mouse" && !e.buttons) {
+        panX((.5 - e.clientX / innerWidth) * 30);
+        panY((.5 - e.clientY / innerHeight) * 24);
+      }
+      return;
+    }
+    const dx = start.x - e.clientX;
+    if (!dragging) {
+      if (Math.abs(e.clientY - start.y) > Math.max(8, Math.abs(dx))) { start = null; return; }
+      if (Math.abs(dx) < 8) return;
+      camera.setPointerCapture(e.pointerId);
+      camera.toggleAttribute("data-dragging", true);
+      dragging = true;
+      center();
+    }
+    window.scrollTo({ top: scrollAt(bound(start.turn + dx / start.span)), behavior: "instant" });
+  }
+  function up(e: PointerEvent) {
+    if (start?.id !== e.pointerId) return;
+    if (dragging) {
+      const delta = (start.x - e.clientX) / start.span;
+      // A short, intentional flick advances one stop.
+      const target = Math.abs(delta) > .22 && Math.abs(delta) < .5
+        ? Math.round(start.turn) + Math.sign(delta) : Math.round(start.turn + delta);
+      camera.removeAttribute("data-dragging");
+      if (e.type === "pointerup") select(bound(target));
+    }
+    start = null;
+  }
+  function click(e: MouseEvent) {
+    if (!dragging || !e.detail) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  const controller = new AbortController();
+  const { signal } = controller;
+  camera.addEventListener("pointerdown", down, { signal });
+  camera.addEventListener("pointermove", move, { signal });
+  camera.addEventListener("pointerleave", center, { signal });
+  window.addEventListener("pointerup", up, { signal });
+  window.addEventListener("pointercancel", up, { signal });
+  camera.addEventListener("click", click, { capture: true, signal });
   return () => {
-    cancelAnimationFrame(frame);
-    resizer.disconnect();
-    viewport.disconnect();
-    stage.removeEventListener("pointermove", onMove);
-    stage.removeEventListener("pointerleave", onLeave);
-    planes.forEach(plane => { plane.uniforms.uTex.value.dispose(); plane.mesh.material.dispose(); });
-    geometry.dispose();
-    renderer.dispose();
-    renderer.domElement.remove();
+    controller.abort();
+    panX.tween.kill();
+    panY.tween.kill();
+    camera.removeAttribute("data-dragging");
+    gsap.set(camera, { clearProps: "transform" });
   };
 }

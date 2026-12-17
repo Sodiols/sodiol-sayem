@@ -29,27 +29,34 @@ function Wordmark({ outline = false }: { outline?: boolean }) {
 export function Hero() {
   return (
     <section id="home" className={styles.hero} aria-labelledby="hero-title" data-scene="1">
-      <div className={styles.poster}>
-        <h1 id="hero-title" translate="no">
-          <span className="sr-only">SODIOL Sayem</span>
-          <Wordmark />
-        </h1>
-        <div className={styles.frame}>
-          <div className={styles.print}>
-            <Image
-              src="/images/sodiol-hero.webp"
-              alt="Sodiol Sayem in profile"
-              width={959}
-              height={1280}
-              loading="eager"
-              unoptimized
-            />
+      <div className={styles.artwork}>
+        <div className={styles.poster} data-poster>
+          <h1 id="hero-title" translate="no">
+            <span className="sr-only">SODIOL Sayem</span>
+            <Wordmark />
+          </h1>
+          <div className={styles.frame}>
+            <div className={styles.print}>
+              <Image
+                src="/images/sodiol-hero.webp"
+                alt="Sodiol Sayem in profile"
+                width={959}
+                height={1280}
+                loading="eager"
+                unoptimized
+              />
+            </div>
+            <a className={styles.explore} href="#work" aria-label="Scroll to explore the frames, selected work">
+              Scroll to<br />explore the<br />frames
+            </a>
           </div>
-          <a className={styles.explore} href="#work" aria-label="Scroll to explore the frames, selected work">
-            Scroll to<br />explore the<br />frames
-          </a>
+          <Wordmark outline />
         </div>
-        <Wordmark outline />
+        <a className={styles.circle} href="#work" aria-label="Reveal selected work" data-work-circle>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+            <path d="M12 3v17m-7-7 7 7 7-7" />
+          </svg>
+        </a>
       </div>
     </section>
   );

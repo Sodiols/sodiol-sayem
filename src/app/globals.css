@@ -10,6 +10,7 @@
   --ground: #e5e8ce;
   --accent: #789575;
   --ink: #18271c;
+  --night: #070907;
   --muted: #475944;
   --accent-text: #405d43;
   --accent-hover: #91ab87;
@@ -68,3 +69,8 @@ body{overflow-x:clip}
 .intro-skip:hover { background: var(--ink); color: var(--ground); }
 .intro-skip:focus-visible { outline: 2px solid var(--ink); outline-offset: 5px; }
 #work, #skills { scroll-margin-top: 88px; }
+.chapter-label {
+  font: 700 clamp(12px, .95vw, 16px)/1.35 var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}

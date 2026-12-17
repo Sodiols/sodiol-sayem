@@ -1,12 +1,48 @@
-.hero {
+.artwork {
+  position: relative;
   --frame: min(50svh, 68vw);
   --letter-height: min(39.4svh, 34vw);
   display: grid;
   place-items: center;
-  height: min(100svh, 158vw);
+  height: 100svh;
   padding-bottom: 1.3svh;
   overflow: clip;
   color: var(--ink);
+}
+
+/* Hold the poster behind the circular opening without moving the #work anchor. */
+.hero:has(+ [data-orbit]) {
+  height: 200svh;
+  margin-bottom: -100svh;
+}
+.hero:has(+ [data-orbit]) .artwork {
+  position: sticky;
+  top: 0;
+}
+.circle {
+  position: absolute;
+  left: var(--page-gutter);
+  bottom: max(24px, 5.5svh, env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--night);
+  color: var(--paper);
+}
+.circle:focus-visible { outline-color: var(--ink); }
+@media (min-aspect-ratio: 2/3) and (max-aspect-ratio: 3/2) {
+  .circle {
+    width: 44px;
+    height: 44px;
+    left: 2vw;
+    bottom: max(16px, 2svh, env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .circle svg { transition: transform .3s ease; }
+  .circle:is(:hover, :focus-visible) svg { transform: translateY(3px); }
 }
 
 .poster {
@@ -14,6 +50,7 @@
   width: min(158svh, clamp(75.4vw, 50vw + 53svh, 92vw));
   height: calc(var(--frame) + .725 * var(--letter-height));
   left: 1.65%;
+  transform: scale(calc(1 - .1 * var(--exit, 0))) rotate(calc(4deg * var(--exit, 0)));
 }
 
 .letters,
@@ -39,7 +76,7 @@
 .frame {
   position: absolute;
   left: 50%;
-  translate: -50% 0;
+  transform: translate(-50%, calc(-28% * var(--exit, 0))) rotate(calc(-9deg * var(--exit, 0)));
   height: var(--frame);
   aspect-ratio: 460 / 454;
 }
@@ -104,9 +141,9 @@
 }
 
 @media (max-aspect-ratio: 1/1) {
-  .hero {
+  .artwork {
     --letter-height: min(36vw, 32svh);
-    padding-top: 60px;
+    padding-top: min(60px, 7svh);
     padding-bottom: 0;
   }
 

@@ -147,16 +147,24 @@ export function ContactSection() {
   return <section ref={root} id="contact" className={styles.section} aria-labelledby="contact-title" data-contact data-scene="1">
     <div className={styles.layout}>
       <div className={styles.introduction}>
-        <h2 id="contact-title">Let’s talk.</h2>
-        <p className={styles.description}>Tell me what you’re building or what you’d like to improve. A few lines are enough to start.</p>
-        <dl className={styles.facts}>
+        <p className="chapter-label" data-rise>Contact</p>
+        <h2 id="contact-title" data-split>Let’s talk.</h2>
+        <p className={styles.description} data-rise>Tell me what you’re building or what you’d like to improve. A few lines are enough to start.</p>
+        <dl className={styles.facts} data-rise>
           <div><dt>Elsewhere</dt><dd className={styles.socials}>{Object.values(socialProfiles).filter(profile => profile.url).map(profile =>
             <a key={profile.label} href={profile.url!} target="_blank" rel="noopener noreferrer">{profile.label}<span className="sr-only"> (opens in a new tab)</span></a>)}</dd></div>
         </dl>
+        <svg className={styles.flight} viewBox="0 0 510 205" fill="none" aria-hidden="true" data-flight>
+          <path d="M2 140C110 215 271 160 235 93C189 10 46 184 226 183C309 183 372 124 424 66" stroke="currentColor" strokeWidth="1.7" pathLength="1" />
+          <g fill="currentColor">
+            <path d="M374 42 491 9 460 114 434 69 473 25 422 61Z"/>
+            <path d="m425 66 22-18-17 22-3 20-7-17Z"/>
+          </g>
+        </svg>
       </div>
       <form ref={form} onSubmit={submit} noValidate action="https://api.web3forms.com/submit" method="POST"
         onFocusCapture={() => setCaptchaActive(true)}
-        className={styles.form} aria-labelledby="contact-form-title" aria-busy={sending} data-contact-form>
+        className={styles.form} aria-labelledby="contact-form-title" aria-busy={sending} data-contact-form data-letter>
         <h3 id="contact-form-title" className={styles.formTitle}>Send an inquiry</h3>
         <input type="hidden" name="access_key" value={accessKey || ""} />
         <input type="hidden" name="subject" value="New Portfolio Inquiry | Sodiol Sayem" />

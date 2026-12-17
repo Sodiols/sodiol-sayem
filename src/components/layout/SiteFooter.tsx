@@ -14,7 +14,7 @@ export function SiteFooter({ invite = true }: { invite?: boolean }) {
       <h2>Have a project in mind?</h2>
       <Link href="/#contact" className={styles.inviteLink}>Start a project <span aria-hidden="true">→</span></Link>
     </div>}
-    <div className={styles.columns}>
+    <div className={styles.columns} data-columns={!invite || undefined}>
       <div><p className={styles.lead}>Sodiol Sayem</p><p>Full-stack developer</p><p>Sylhet, Bangladesh</p></div>
       <nav aria-label="Footer"><p className={styles.lead}>Pages</p>{navigationLinks.map(link => <Link key={link.href} href={link.href}>{link.label}</Link>)}</nav>
       <nav aria-label="Case studies"><p className={styles.lead}>Case studies</p>{projects.map(project => <Link key={project.slug} href={`/work/${project.slug}`} translate="no">{project.name}</Link>)}</nav>
@@ -27,7 +27,7 @@ export function SiteFooter({ invite = true }: { invite?: boolean }) {
       </nav>
       <nav aria-label="More information"><p className={styles.lead}>Information</p><Link href="/faq">FAQ</Link><Link href="/privacy-policy">Privacy Policy</Link><CookieSettingsButton /></nav>
     </div>
-    <Link href="/#home" className={styles.brand} aria-label="sodiol. home" translate="no">
+    <Link href="/#home" className={styles.brand} aria-label="sodiol. home" translate="no" data-signature={!invite || undefined}>
       <svg viewBox="0 0 520 132" aria-hidden="true" focusable="false"><text x="0" y="104" textLength="516" lengthAdjust="spacingAndGlyphs">sodiol.</text></svg>
     </Link>
     <div className={styles.baseline}>
