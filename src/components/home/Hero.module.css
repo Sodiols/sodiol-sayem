@@ -1,38 +1,116 @@
-@reference "../../app/globals.css";
-
 .hero {
-  @apply relative flex flex-col justify-center;
-  min-height: min(92svh, 1050px);
-  gap: clamp(26px, 5vh, 68px);
-  padding: clamp(96px, 14svh, 160px) var(--page-gutter) clamp(40px, 6svh, 86px);
+  --frame: min(50svh, 68vw);
+  --letter-height: min(39.4svh, 34vw);
+  display: grid;
+  place-items: center;
+  height: min(100svh, 158vw);
+  padding-bottom: 1.3svh;
+  overflow: clip;
+  color: var(--ink);
 }
-.identity { @apply min-w-0; }
-.role { @apply text-muted font-medium; margin-bottom: clamp(18px, 3vw, 42px); }
-.name {
-  font: 400 clamp(64px, 19vw, 330px)/.9 var(--font-display);
-  letter-spacing: -.055em;
+
+.poster {
+  position: relative;
+  width: min(158svh, clamp(75.4vw, 50vw + 53svh, 92vw));
+  height: calc(var(--frame) + .725 * var(--letter-height));
+  left: 1.65%;
 }
-.nameWords { @apply flex flex-wrap items-baseline; column-gap: .16em; }
-.details {
-  @apply grid items-center gap-6 lg:grid-cols-[1fr_auto];
-  border-top: 1px solid var(--border);
-  padding-top: clamp(20px, 3vw, 44px);
+
+.letters,
+.outline {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: var(--letter-height);
+  transform: rotate(-6deg);
+  fill: currentColor;
+  overflow: visible;
 }
-.summary { max-width: 35ch; font-size: clamp(20px, 2vw, 32px); line-height: 1.28; text-wrap: pretty; }
-.byline { @apply text-muted; margin-top: 12px; font-size: 15px; line-height: 1.5; }
-.actions { @apply flex flex-wrap items-center gap-x-6 gap-y-2; }
-.primary { composes: filled from "../ui/ActionButton.module.css"; }
-.secondary { @apply inline-flex min-h-11 items-center gap-2; }
-.secondary:hover { color: var(--accent-text); }
-@media (max-width: 600px) {
-  .hero { min-height: auto; padding-block: max(100px, 14svh) 42px; }
-  .name { font-size: clamp(74px, 29vw, 158px); }
-  .nameWords { @apply flex-col; }
-  .actions { @apply gap-x-4; }
+
+/* The print covers the ink. Only the fine outline passes over the photograph. */
+.outline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  opacity: .48;
+  pointer-events: none;
 }
-@media (max-width: 600px) and (max-height: 650px) {
-  .hero { gap: 18px; padding-top: 84px; }
-  .name { font-size: 19vw; }
-  .nameWords { @apply flex-row; }
-  .details { gap: 16px; }
+
+.frame {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  height: var(--frame);
+  aspect-ratio: 460 / 454;
+}
+
+.print {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-5deg);
+  isolation: isolate;
+  background: var(--ink);
+}
+
+/* Tint the original photo between the site's ink and pale olive. */
+.print img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  filter: grayscale(1);
+  mix-blend-mode: screen;
+}
+
+.print::before,
+.print::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Soften the wall shadow behind the label, stopping before the face. */
+.print::before {
+  z-index: 1;
+  background: linear-gradient(90deg, var(--surface-raised), color-mix(in srgb, var(--surface-raised) 78%, transparent) 15%, transparent 31%);
+}
+
+.print::after {
+  background: var(--surface-raised);
+  mix-blend-mode: multiply;
+}
+
+.explore {
+  position: absolute;
+  left: min(-15.8%, 24% - 88px);
+  width: max-content;
+  top: 48.5%;
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  font: 700 clamp(12px, calc(var(--frame) * .04), 26px)/.83 var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: -.015em;
+  -webkit-text-stroke: .025em;
+  transform: translateY(-50%) scaleX(1.06);
+  transform-origin: left;
+}
+
+.explore:hover,
+.explore:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: .09em;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .hero {
+    --letter-height: min(36vw, 32svh);
+    padding-top: 60px;
+    padding-bottom: 0;
+  }
+
+  .poster {
+    left: 0;
+  }
 }
