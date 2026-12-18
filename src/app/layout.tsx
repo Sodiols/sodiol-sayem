@@ -5,13 +5,13 @@ import { Analytics } from "@/components/seo/Analytics";
 import { ScrollMotion } from "@/components/motion/ScrollMotion";
 import { CookieConsent } from "@/components/privacy/CookieConsent";
 import { site } from "@/lib/site-config";
-import { pageMetadata } from "@/lib/metadata";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  ...pageMetadata("/"),
   metadataBase: new URL(site.origin),
   applicationName: site.name,
+  authors: [{ name: site.name, url: site.origin }],
+  creator: site.name,
   icons: { icon: [{url:"/favicon.ico",sizes:"any"},{url:"/icon.png",type:"image/png",sizes:"192x192"}],apple:[{url:"/apple-touch-icon.png",sizes:"180x180"}] },
   verification: { google: "iEQ4_JCjqMIA2XScyuNewP0E9x8IZbxG1sdlqgcoWXY" },
 };

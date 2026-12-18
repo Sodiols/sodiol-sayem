@@ -1,5 +1,11 @@
 import type { MetadataRoute } from "next";
-import { site } from "@/lib/site-config";
+import { absoluteUrl } from "@/lib/metadata";
+
 export default function robots(): MetadataRoute.Robots {
-  return { rules: { userAgent: "*", allow: "/" }, sitemap: new URL("/sitemap.xml", site.origin).href };
+  // Keep search crawlers and rendering assets accessible. Crawlers also
+  // need to fetch the confirmation page to see its noindex directive.
+  return {
+    rules: { userAgent: "*", allow: "/" },
+    sitemap: absoluteUrl("/sitemap.xml"),
+  };
 }

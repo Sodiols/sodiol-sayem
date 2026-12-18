@@ -31,7 +31,9 @@ const nextConfig: NextConfig = {
       // Older addresses Google still knows: the work index and the previous case-study path.
       { source: "/work", destination: "/#work", permanent: true },
       { source: "/projects", destination: "/#work", permanent: true },
-      { source: "/projects/:slug", destination: "/work/:slug", permanent: true }];
+      { source: "/projects/epicelites", destination: "/work/epic-elites", permanent: true },
+      // Redirect old case URLs without intercepting images or films in public/projects.
+      { source: "/projects/:slug([a-z0-9-]+)", destination: "/work/:slug", permanent: true }];
   },
 };
 

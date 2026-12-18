@@ -1,22 +1,70 @@
 import Link from "next/link";
 import { EditorialPage } from "@/components/pages/EditorialPage";
-import { pageMetadata } from "@/lib/metadata";
-import styles from "@/components/pages/EditorialPage.module.css";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { site } from "@/lib/site-config";
+import { pageMetadata } from "@/lib/metadata";
+import { editorialGraph, type Question } from "@/lib/structured-data";
+import styles from "@/components/pages/EditorialPage.module.css";
+
 export const metadata = pageMetadata("/faq");
-const questions = [
-  ["What kind of projects do you work on?", "Websites, web applications and user-facing digital experiences. My selected work includes commerce, fashion, esports and communication projects."],
-  ["Do you handle both frontend and backend development?", "I’m a full stack developer. My project work spans interfaces and application functionality. We can discuss which parts of your project need support and agree on a clear scope."],
-  ["What was your role on Husnalogy and TARA?", "I built both projects as the sole developer at Meka Agency, where I have worked as a Senior Developer since July 2026. My work covered the storefronts and their application functionality."],
-  ["What technologies do you use?", "My core web stack is TypeScript, React, Next.js, Tailwind CSS, Supabase and PostgreSQL. I choose the supporting tools around the application’s requirements; each case study lists the technologies used."],
-  ["Can you work on an existing website?", "We can discuss improvements, a redesign or additional features. A look at the existing site and its code helps establish what is practical."],
-  ["Can you build a website from an idea?", "An inquiry can start with an idea. We can discuss requirements, define a scope, then plan the design and development work."],
-  ["How can I contact you about a project?", null],
-  ["How long does a website project take?", "It depends on the scope, complexity, content and integrations. A useful timeline comes after discussing those requirements, rather than a fixed promise upfront."],
-] as const;
+
+const questions: (Question & { link?: { href: string; text: string } })[] = [
+  {
+    question: "Who is Sodiol Sayem?",
+    answer: "I’m a full-stack developer based in Sylhet, Bangladesh. I’ve worked as a Senior Developer at Meka Agency since July 2026.",
+    link: { href: "/#experience", text: "See my experience" },
+  },
+  {
+    question: "What kind of projects do you work on?",
+    answer: "I build online stores and web applications. My projects include Husnalogy and TARA, the Epic Elites esports site and publishing dashboard, and PriChat, a real-time chat app with browser calls.",
+    link: { href: "/#work", text: "Explore selected work" },
+  },
+  {
+    question: "Do you handle both frontend and backend development?",
+    answer: "Yes. For an online store, I build the pages customers use and the systems that check prices, track inventory and process orders. For PriChat, I built the chat interface and connected it to authentication, room access rules and live messages.",
+    link: { href: "/work/prichat", text: "Read the PriChat case study" },
+  },
+  {
+    question: "What was your role on Husnalogy and TARA?",
+    answer: "I was the sole developer on both stores at Meka Agency. I built Husnalogy’s product editor and order workflow, and TARA’s catalogue filters, checkout and inventory tools.",
+  },
+  {
+    question: "What technologies do you use?",
+    answer: "All four featured projects use TypeScript, React, Next.js, Tailwind CSS, Supabase and PostgreSQL. I also used Konva for Husnalogy’s design editor and WebRTC for PriChat’s calls.",
+    link: { href: "/#skills", text: "View my toolkit" },
+  },
+  {
+    question: "Can you work on an existing website?",
+    answer: "Yes. Share the current site and what you want to change. Reviewing the code helps me identify what can stay and what needs to change.",
+  },
+  {
+    question: "Can you build a website from an idea?",
+    answer: "Yes. Start with who the site is for and what people should be able to do. We can use that to define the first version and plan the design and development work.",
+  },
+  {
+    question: "How long does a website project take?",
+    answer: "The timeline depends on the features, content and integrations. A catalogue with checkout and inventory management takes more work than a site with a few information pages. I can estimate the timing once we agree on the scope.",
+  },
+  {
+    question: "How can I contact you about a project?",
+    answer: "Use the contact form on my homepage. Include your name, email address and a short description of what you want to build or improve.",
+    link: { href: "/#contact", text: "Open the contact form" },
+  },
+];
+
 export default function FAQ() {
-  const faq = {"@context":"https://schema.org","@type":"FAQPage",mainEntity:questions.map(([question,answer])=>({"@type":"Question",name:question,
-    acceptedAnswer:{"@type":"Answer",text:answer ?? `Use the contact form on the homepage, ${site.origin}/#contact, to share a little about what you have in mind.`}}))};
-  return <><JsonLd data={faq} /><EditorialPage label="FAQ / THE DETAILS" title="A few good questions." description="Some things worth knowing before we get started."><div className={styles.faq}>{questions.map(([question,answer])=><details key={question}><summary>{question}</summary><p>{answer || <>Use the <Link href="/#contact">homepage contact form</Link> to share a little about what you have in mind.</>}</p></details>)}</div></EditorialPage></>;
+  return (
+    <>
+      <JsonLd data={editorialGraph("/faq", questions)} />
+      <EditorialPage label="FAQ / THE DETAILS" title="A few good questions." description="Working with Sodiol Sayem, a full-stack developer in Sylhet, Bangladesh.">
+        <div className={styles.faq}>
+          {questions.map(({ question, answer, link }) => (
+            <details key={question}>
+              <summary>{question}</summary>
+              <p>{answer}{link && <> <Link href={link.href}>{link.text}</Link></>}</p>
+            </details>
+          ))}
+        </div>
+      </EditorialPage>
+    </>
+  );
 }

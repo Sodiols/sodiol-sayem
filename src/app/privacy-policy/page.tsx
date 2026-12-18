@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { EditorialPage } from "@/components/pages/EditorialPage";
 import { CookieSettingsButton } from "@/components/privacy/CookieSettingsButton";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { editorialGraph } from "@/lib/structured-data";
 import { pageMetadata } from "@/lib/metadata";
 export const metadata = pageMetadata("/privacy-policy");
 export default function PrivacyPolicy() {
-  return <EditorialPage label="PRIVACY POLICY" title="Privacy, plainly." description="How this portfolio handles messages, optional analytics and your choices. Last updated: 30 October 2026.">
+  return <><JsonLd data={editorialGraph("/privacy-policy")} /><EditorialPage label="PRIVACY POLICY" title="Privacy, plainly." description="How this portfolio handles messages, optional analytics and your choices. Last updated: 30 October 2026.">
     <section><h2>Who’s behind this site.</h2><div><p>This is the personal portfolio of Sodiol Sayem, a creative full stack developer.</p></div></section>
     <section><h2>When you send a message.</h2><div><p>The contact form asks for your name, email address and message, with an optional project type. This information is used to read and respond to your inquiry. Please avoid sending sensitive personal information.</p><p>Submissions go directly from your browser to Web3Forms, which processes them for delivery to the email address associated with this site’s form. Your email serves as the reply address. Web3Forms may process technical information for delivery and abuse prevention. See its <a href="https://web3forms.com/privacy" target="_blank" rel="noopener noreferrer">privacy policy (opens in a new tab)</a>.</p></div></section>
     <section><h2>Keeping the form usable.</h2><div><p>The form uses hCaptcha for anti-abuse verification. It loads when you interact with the form, independently of optional analytics consent. hCaptcha processes technical information, including network and browser information, to assess automated activity, and may use storage for that purpose. See the <a href="https://www.hcaptcha.com/privacy" target="_blank" rel="noopener noreferrer">hCaptcha privacy policy (opens in a new tab)</a>.</p><p>A hidden honeypot is also used as a supplemental check. Your message is not sent to Google Analytics.</p></div></section>
@@ -13,5 +15,5 @@ export default function PrivacyPolicy() {
     <section><h2>Hosting and other services.</h2><div><p>The site is hosted on Vercel. Hosting services may process request information, such as IP addresses and technical logs, to operate and secure the site. Fonts and project images are served with the website. External project and social links take you to services with their own privacy practices.</p></div></section>
     <section><h2>Retention and your requests.</h2><div><p>A fixed retention schedule for inquiry emails has not been published. Email, hosting, form and analytics providers may retain information under their own settings and terms. You can ask about information associated with your inquiry, request a correction or ask for deletion where applicable.</p><p>For privacy questions, use the <Link href="/#contact">contact form</Link> or a social profile linked in the footer. Include only the details needed to identify your request. Any available rights and required response depend on the applicable rules and circumstances.</p></div></section>
     <section><h2>A policy that stays accurate.</h2><div><p>This policy describes the implemented site features. The owner must review the retention arrangements, provider settings and applicable legal requirements before launch. It is not a claim of legal compliance or a substitute for legal review. This page will be updated when the site’s data practices change.</p></div></section>
-  </EditorialPage>;
+  </EditorialPage></>;
 }

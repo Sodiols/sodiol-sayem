@@ -6,7 +6,11 @@ import { navigationLinks } from "@/data/navigation";
 import { projects } from "@/data/projects";
 import styles from "@/components/pages/NotFound.module.css";
 
-export const metadata: Metadata = { title: "Page Not Found | Sodiol Sayem", description: "This page could not be found. Return to Sodiol Sayem’s portfolio.", robots: { index:false,follow:true }, alternates:{canonical:null} };
+// Next.js injects noindex for missing pages.
+export const metadata: Metadata = {
+  title: "Page Not Found | Sodiol Sayem",
+  description: "This page could not be found. Return to Sodiol Sayem’s portfolio.",
+};
 
 export default function NotFound() {
   return <><main id="main" className={styles.page}>

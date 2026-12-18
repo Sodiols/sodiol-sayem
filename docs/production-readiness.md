@@ -2,27 +2,28 @@
 
 ## Implementation
 
-The existing intro, project carousel, inline case studies, homepage About,
-toolboard and fullscreen navigation remain in place. New UI uses the existing
-Cormorant Garamond / General Sans fonts and monochrome palette. Taste settings:
-design variance 5, motion intensity 3, visual density 3. Editorial page headings
-have one short masked reveal; reduced motion disables it. FAQ uses native
-keyboard-accessible disclosures. No runtime packages were added.
-
-Routes: `/`, `/faq`, `/privacy-policy`, `/thank-you`, native `not-found.tsx`,
-`/robots.txt` and `/sitemap.xml`. `/about` remains a permanent redirect to
-`/#about`; case studies remain inline. The thank-you route and 404 are noindex.
+The homepage links to each case study at `/work/[slug]`. The other public pages
+are `/faq` and `/privacy-policy`. Legacy project links redirect to case studies
+while files under `/projects/` remain accessible. The thank-you page and 404
+responses use `noindex`. Vercel preview builds also use `noindex`.
 A direct confirmation-page visit uses neutral copy instead of claiming a message
 was sent. The normal success flow uses a five-minute timestamp-only session marker;
 it is a UI affordance, not proof of identity or an authorization mechanism.
 
-`src/lib/site-config.ts` owns the configured canonical origin and route registry.
-`src/lib/metadata.ts` produces unique titles/descriptions, canonical, Open Graph
-and Twitter metadata. The sitemap includes only indexable registry entries and
-omits invented modification dates. Homepage JSON-LD describes the visible Person
-and WebSite, using configured social URLs. No FAQ-rich-result promise is made.
-Existing project alt descriptions match the supplied composite screenshots;
-decorative technology icons use empty alt inside named controls.
+`src/lib/site-config.ts` defines the canonical origin. The page and project
+registries supply titles, descriptions, canonical URLs and sharing metadata.
+`/robots.txt` points to `/sitemap.xml`, which lists public pages and images.
+`src/lib/structured-data.ts` connects the author profile to case studies,
+breadcrumbs and the visible FAQ answers. The optional `/llms.txt` guide links
+to the same public content.
+
+After `npm run build`, start the site with `npx next start -H 127.0.0.1 -p 3203`.
+Run `node scripts/verify-seo.mjs` in another terminal with Playwright and
+Chromium available. Set `PLAYWRIGHT_MODULE_PATH` for an external Playwright
+installation, `TEST_BROWSER_PATH` for a custom Chromium executable and
+`NEXT_PUBLIC_SITE_URL` if the production domain changes. The test checks
+server-rendered pages with JavaScript disabled, sitemap entries, images,
+structured data, redirects and indexing directives.
 
 Four static 1200×630 PNG sharing images and branded icons use existing local fonts.
 `scripts/generate-social-assets.mjs` regenerates them with Playwright. These files

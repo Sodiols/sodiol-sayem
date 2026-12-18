@@ -32,7 +32,7 @@ export function Hero() {
       <div className={styles.artwork}>
         <div className={styles.poster} data-poster>
           <h1 id="hero-title" translate="no">
-            <span className="sr-only">SODIOL Sayem</span>
+            <span className="sr-only">Sodiol Sayem, full-stack developer in Sylhet, Bangladesh</span>
             <Wordmark />
           </h1>
           <div className={styles.frame}>
